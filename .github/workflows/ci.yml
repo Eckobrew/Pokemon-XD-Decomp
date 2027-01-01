@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate scripts & config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Compile-check Python tooling
+        run: python3 -m py_compile configure.py tools/*.py
+
+      - name: Verify configure.py CLI and GXXE01 config files
+        run: |
+          python3 configure.py --help > /dev/null
+          for f in \
+            config/GXXE01/config.yml \
+            config/GXXE01/build.sha1 \
+            config/GXXE01/splits.txt \
+            config/GXXE01/symbols.txt; do
+            test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
+          done
